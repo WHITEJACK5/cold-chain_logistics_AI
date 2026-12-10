@@ -2,8 +2,8 @@
 
 ## Ingesting data
 
-- Download the dataset from 'data\source\data.txt'
-- Create and EC2 instance > docker container > mcr.microsoft.com/mssql/server:2022-latest
+- Download the dataset from 'data\source\data.txt' (already committed at `data\raw\`)
+- Create an EC2 instance > docker container > mcr.microsoft.com/mssql/server:2022-latest
 - Spin up the Legacy MSSQL Server
 ```
 docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=FdeEnterprisePass123!" -p 1433:1433 --name legacy-mssql -d mcr.microsoft.com/mssql/server:2022-latest
@@ -31,13 +31,18 @@ docker run -v mssql_data:/var/opt/mssql \
 
 - python scripts\ingest_legacy_data.py
 
+Notes:
+- Requires `ODBC Driver 18 for SQL Server` (installed here with `winget install Microsoft.msodbcsql.18`)
+- Credentials come from `.env` (copy `.env.example`): `SQL_SERVER_HOST`, `SQL_SERVER_PORT`, `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD`
+- Loads 32,065 rows into `dbo.TBL_SC_FLEET_HIST_RAW` in the `master` database
+
 ## Connecting to the data 
 
 We need to query the database
 - Download : https://github.com/microsoft/azuredatastudio
    - https://learn.microsoft.com/en-us/previous-versions/azure-data-studio/download-azure-data-studio?tabs=win-install%2Cwin-user-install%2Credhat-install%2Cwindows-uninstall%2Credhat-uninstall
 - The recommendation is to use VS code extension : "SQL Server (mssql)" by microsoft
-   - Click on icon that looks like server or refrigarator, not the one with cylinder 
+   - Click on icon that looks like server or refrigerator, not the one with cylinder 
    - Add connection
    - Fill the below :
    ```
@@ -57,7 +62,7 @@ We need to query the database
 - SQL
 - SELECT COUNT(*) AS total_rows FROM dbo.TBL_SC_FLEET_HIST_RAW;
 
-## instruction for Ec2 instance > datbase
+## Instructions for EC2 instance > database
 - Instance type : c7i-flex.large
 - storage : 30 gb
 - ubuntu (linux)
