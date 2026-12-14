@@ -48,7 +48,9 @@ EC2 setup: [docs/instructions.md](docs/instructions.md).
 |---|---|
 | `SQL_SERVER_HOST` / `SQL_SERVER_PORT` | MSSQL endpoint (default `localhost:1433`) |
 | `SQL_ADMIN_USER` / `SQL_ADMIN_PASSWORD` | SA credentials |
-| `OPENAI_API_KEY` | LLM provider for the agent layer |
+| `OLLAMA_BASE_URL` | `https://ollama.com` for cloud, `http://localhost:11434` for local |
+| `OLLAMA_API_KEY` | Ollama Cloud bearer token (not needed for local) |
+| `OLLAMA_MODEL` | model name, e.g. `gemma4:31b` (cloud) or `llama3.1` (local) |
 | `PINECONE_API_KEY` / `PINECONE_INDEX_NAME` | vector store |
 
 `.env` is gitignored; `.env.example` is the template.
