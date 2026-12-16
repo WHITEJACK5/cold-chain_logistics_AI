@@ -5,6 +5,7 @@
 
 # Large generated artifacts (the Kaggle CSV is committed on purpose)
 *.parquet
+data/cache/
 .ipynb_checkpoints/
 
 # Python

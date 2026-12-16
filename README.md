@@ -8,12 +8,12 @@ classification, served to an LLM agent through a hardened read-only view.
 
 | Phase | Scope | State |
 |---|---|---|
-| 0 | Legacy MSSQL warehouse + ETL | done — `master.dbo.TBL_SC_FLEET_HIST_RAW` |
-| 1 | SOP ingestion into Pinecone | not started — `scripts/ingest_sop_pinecone.py` |
-| 2 | Data security: `FDE_VIEWS` + `USR_FDE_RO` | not started — `scripts/setup_security_and_view.sql` |
-| 3 | Agent tools + orchestrator | not started — `src/agent_tools.py`, `src/orchestrator.py` |
-| 4 | Agent audit log | not started — `FDE_VIEWS.AgentAuditLog` |
-| 5 | Streamlit dispatch console | not started — `src/ui.py` |
+| 0 | Legacy MSSQL warehouse + ETL | done — `master.dbo.TBL_SC_FLEET_HIST_RAW` (32,065 rows) |
+| 1 | SOP ingestion into Pinecone | done — 4 chunks in `fde-sop-index-local` |
+| 2 | Data security: `FDE_VIEWS` + `USR_FDE_RO` | done — `scripts/setup_security_and_view.sql` |
+| 3 | Agent tools + orchestrator | done — `src/agent_tools.py`, `src/orchestrator.py` |
+| 4 | Agent audit log | done — `scripts/setup_audit_log.sql`, `FDE_VIEWS.AgentAuditLog` |
+| 5 | Streamlit dispatch console | built — `src/ui.py` (`streamlit run src\ui.py`) |
 | 6 | EC2 deployment | not started |
 
 ## Layout
@@ -21,23 +21,36 @@ classification, served to an LLM agent through a hardened read-only view.
 ```
 data/source/data.txt     Kaggle dataset link
 data/raw/                raw CSV (committed, 15 MB)
+data/policy/             SOP markdown ingested into Pinecone
 docs/instructions.md     full runbook, phase by phase
-scripts/                 ETL scripts
+scripts/                 ETL, SOP ingestion, and security scripts
+src/agent_tools.py       SQL view / weather / Pinecone tools
+src/orchestrator.py      LangGraph ReAct agent
+src/ui.py                Streamlit dispatch + audit console
+src/prompts/             system prompt
 requirements.txt         pinned environment (Python 3.12)
 ```
 
-## Quick start (Phase 0)
+## Quick start
 
 ```powershell
 conda create -n coldchain python=3.12 -y
 conda activate coldchain
 pip install -r requirements.txt
 winget install Microsoft.msodbcsql.18   # ODBC Driver 18 for SQL Server
-Copy-Item .env.example .env             # fill in the SA password
-python scripts/ingest_legacy_data.py
+Copy-Item .env.example .env             # fill in DB + Pinecone (+ Ollama Cloud) keys
+python scripts\ingest_legacy_data.py    # Phase 0
+# run scripts\setup_security_and_view.sql as sa (Phase 2)
+python scripts\ingest_sop_pinecone.py   # Phase 1
+# run scripts\setup_audit_log.sql as sa (Phase 4)
+python src\agent_tools.py               # Phase 3 tool smoke test
+python src\orchestrator.py              # Phase 3 dispatcher CLI
+streamlit run src\ui.py                 # Phase 5 web console
 ```
 
-Then verify: `SELECT COUNT(*) FROM dbo.TBL_SC_FLEET_HIST_RAW` -> `32065`.
+The Phase 3 orchestrator (and the Streamlit UI) uses local Ollama
+(`OLLAMA_LOCAL_MODEL`, default `qwen3.5:latest`) when `OLLAMA_API_KEY` is empty,
+and Ollama Cloud (`OLLAMA_BASE_URL` + `OLLAMA_MODEL`) when the key is set.
 
 Full details, including the Docker command, VS Code SQL connection profile, and
 EC2 setup: [docs/instructions.md](docs/instructions.md).
@@ -48,10 +61,15 @@ EC2 setup: [docs/instructions.md](docs/instructions.md).
 |---|---|
 | `SQL_SERVER_HOST` / `SQL_SERVER_PORT` | MSSQL endpoint (default `localhost:1433`) |
 | `SQL_ADMIN_USER` / `SQL_ADMIN_PASSWORD` | SA credentials |
+| `SQL_AGENT_USER` / `SQL_AGENT_PASSWORD` | Read-only agent login (`USR_FDE_RO`) |
 | `OLLAMA_BASE_URL` | `https://ollama.com` for cloud, `http://localhost:11434` for local |
-| `OLLAMA_API_KEY` | Ollama Cloud bearer token (not needed for local) |
-| `OLLAMA_MODEL` | model name, e.g. `gemma4:31b` (cloud) or `llama3.1` (local) |
-| `PINECONE_API_KEY` / `PINECONE_INDEX_NAME` | vector store |
+| `OLLAMA_API_KEY` | Ollama Cloud bearer token; leave empty to use local Ollama |
+| `OLLAMA_MODEL` | cloud model name, e.g. `gemma4:31b` |
+| `OLLAMA_LOCAL_MODEL` | local model name, e.g. `qwen3.5:latest` |
+| `Agent_llm` | `OLLAMA` (default), `OPENAI`, or `DEEPSEEK` |
+| `Embeddings_model` | `LOCAL` (default, `BAAI/bge-m3`, 1024 dim) or `OPENAI` |
+| `Local_Embedding_Model` | HuggingFace embedding model (default `BAAI/bge-m3`) |
+| `PINECONE_API_KEY` | Pinecone API key (index names are derived from `Embeddings_model`) |
 
 `.env` is gitignored; `.env.example` is the template.
 

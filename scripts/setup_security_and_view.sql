@@ -48,6 +48,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'USR_FDE_RO')
     EXEC(N'CREATE USER USR_FDE_RO FOR LOGIN USR_FDE_RO;');
 GO
 
+-- Let the agent reference VW_ACTIVE_FLEET without typing the FDE_VIEWS prefix
+-- (the LLM frequently omits the schema; dbo contains only denied tables).
+ALTER USER USR_FDE_RO WITH DEFAULT_SCHEMA = FDE_VIEWS;
+GO
+
 -- 4. Grant ONLY the semantic view; explicitly deny everything else
 GRANT SELECT ON FDE_VIEWS.VW_ACTIVE_FLEET TO USR_FDE_RO;
 DENY SELECT ON dbo.TBL_SC_FLEET_HIST_RAW TO USR_FDE_RO;

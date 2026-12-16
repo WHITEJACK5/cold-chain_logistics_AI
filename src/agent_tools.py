@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
 from langchain_core.tools import tool
-from langchain_openai import OpenAIEmbeddings
 from langchain_pinecone import PineconeVectorStore
 
 # ==========================================
@@ -50,6 +49,7 @@ if not PINECONE_API_KEY:
 
 if EMBEDDINGS_MODEL_SETTING == "OPENAI":
     print("🤖 Mode: Connecting to Cloud OpenAI Index (1536 Dim Space)...")
+    from langchain_openai import OpenAIEmbeddings
     embeddings = OpenAIEmbeddings()
     INDEX_NAME = "fde-sop-index-openai"
 else :
@@ -103,6 +103,8 @@ def query_telemetry_db(sql_query: str) -> str:
     try:
         if not sql_query.strip().upper().startswith("SELECT"):
             return "SECURITY BLOCK: Only SELECT operations are authorized on this view."
+        if ";" in sql_query.strip().rstrip(";"):
+            return "SECURITY BLOCK: Multiple SQL statements are not authorized on this view."
             
         with engine.connect() as conn:
             cursor = conn.execute(text(sql_query))
